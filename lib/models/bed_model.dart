@@ -1,30 +1,35 @@
 class BedModel {
-  final String bedId;
-  final String department;
-  final String operationalState;
-  final String sensorState;
-  final String? activeEpisodeId;
+  /// Integer primary key from the approved physical database schema.
+  final int bedId;
+
+  /// Human-readable identifier sourced from bed.bed_number (for example ER-01).
+  final String bedCode;
+  final String departmentCode;
+  final String status;
+  final String roomNumber;
+  final int floor;
 
   const BedModel({
     required this.bedId,
-    required this.department,
-    required this.operationalState,
-    required this.sensorState,
-    this.activeEpisodeId,
+    required this.bedCode,
+    required this.departmentCode,
+    required this.status,
+    required this.roomNumber,
+    required this.floor,
   });
 
-  bool get hasSensorDiscrepancy {
-    if (sensorState == 'SENSOR_FAULT') return true;
-    if ((operationalState == 'CLEANING' ||
-            operationalState == 'MAINTENANCE' ||
-            operationalState == 'AVAILABLE') &&
-        sensorState == 'OCCUPIED_SIGNAL') {
-      return true;
-    }
-    return false;
-  }
+  static const Set<String> approvedStatuses = {
+    'Available',
+    'Reserved',
+    'Occupied',
+    'Unavailable',
+    'CLEANING',
+    'MAINTENANCE',
+  };
 
-  static bool canMutateBedState(String role) {
-    return role == 'Admin' || role == 'Bed Manager' || role == 'Nurse';
-  }
+  bool get hasSupportedStatus => approvedStatuses.contains(status);
+
+  /// Bed mutations remain disabled until the approved backend lifecycle API exists.
+  /// Authorization will ultimately be enforced by the backend, never by this helper.
+  static bool canMutateBedState(String role) => false;
 }
