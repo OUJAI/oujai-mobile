@@ -1,12 +1,12 @@
 # OUJAI — Flutter Mobile Operational Assistant (`oujai-mobile`)
 
 ## 1. Project Name and Summary
-**`oujai-mobile`** is the cross-platform Flutter mobile application for **OUJAI — Hospital Digital Twin** (Feature 8: Flutter Mobile Operational Assistant). It empowers on-floor staff (`Nurse`, `Bed Manager`, `Doctor`, `Admin`) to inspect real-time bed statuses across ER (10 beds), ICU (8 beds), and General Ward (12 beds), receive and acknowledge operational alerts, and perform authorized bedside state transitions (such as marking a bed `CLEANING` → `AVAILABLE` after housekeeping turnaround).
+**`oujai-mobile`** is the cross-platform Flutter mobile application for **OUJAI — Hospital Digital Twin** (Feature 8: Flutter Mobile Operational Assistant). It empowers on-floor staff (`Nurse`, `Bed Manager`, `Doctor`, `Admin`) to inspect the approved bed inventory across ER (10 beds), ICU (8 beds), and General Ward (12 beds). The current approved API integration is read-only; bed state mutations remain disabled until the backend lifecycle endpoints are implemented.
 
 ## 2. Purpose and Responsibilities
 - Provide fast bedside lookup of all 30 beds filtered by department (`ER`, `ICU`, `GW`) and operational state.
-- Allow authorized roles (`Nurse`, `Bed Manager`, `Admin`) to update operational bed states via `PATCH /api/v1/beds/{bed_id}/state`.
-- Surface real-time operational and sensor-discrepancy alerts via WebSockets with one-tap acknowledgment (`POST /api/v1/alerts/{alert_id}/acknowledge`).
+- Use the approved API's integer `bed_id` and separate display `bed_code`; do not send legacy string IDs or sensor/map fields.
+- Poll the approved REST inventory endpoint. The legacy WebSocket URL is retained only as configuration compatibility and is not part of the approved MVP-1 contract.
 - Display a compact 24–72h department demand forecast summary card for shift planning.
 
 ## 3. Scope and Explicit Exclusions
@@ -42,13 +42,13 @@ flutter run
 ```
 
 ## 9. Expected Successful Startup Result
-The Flutter app launches to the Role Login screen, connects to `oujai-backend`, and displays the 30-bed department tabs (`ER (10)`, `ICU (8)`, `GW (12)`) and active operational alerts badge.
+The Flutter app can connect to the approved API, authenticate by email, and display the department-scoped bed inventory. State mutations remain disabled.
 
 ## 10. Testing Commands and Expected Results
 ```bash
 flutter test
 ```
-Expected result: Runs unit and model tests in `test/bed_model_test.dart` verifying RBAC permission helpers and operational vs. sensor state parsing.
+Expected result: Runs model tests in `test/bed_model_test.dart` verifying integer IDs, display codes, the six approved states, and read-only behavior.
 
 ## 11. Folder Structure
 ```text
@@ -71,8 +71,9 @@ oujai-mobile/
 ```
 
 ## 12. Interfaces Consumed by This Repository
-- REST: `POST /api/v1/auth/login`, `GET /api/v1/beds`, `PATCH /api/v1/beds/{bed_id}/state`, `GET /api/v1/alerts`, `POST /api/v1/alerts/{id}/acknowledge`, `GET /api/v1/forecasts/demand`
-- WebSocket: `/ws/v1/operations`
+- REST: `POST /api/v1/approved/auth/token`, `GET /api/v1/approved/auth/me`, `GET /api/v1/approved/beds`
+- Approved bed DTO: integer `bed_id`, separate `bed_code`, `department_code`, `status`, `room_number`, `floor`.
+- No sensor state, active episode ID, map coordinates, bed write route, or approved WebSocket endpoint is currently available.
 
 ## 13. Dependencies on Other OUJAI Repositories
 - [`oujai-docs`](https://github.com/oujai/oujai-docs): Follows the mobile REST and WebSocket payload contracts.
@@ -88,8 +89,9 @@ Create a feature branch `feat/<id>-<slug>`, run `flutter analyze` and `flutter t
 Never cache synthetic patient episode IDs in unencrypted persistent device logs, and never embed static JWT tokens in `lib/`.
 
 ## 17. Definition of Done
-- [x] Role-gated action buttons disable bed housekeeping mutations for `Viewer` and `Doctor` roles.
-- [x] Displays clear visual warning when physical `sensor_state` conflicts with `CLEANING` or `MAINTENANCE`.
+- [x] Uses the approved integer bed ID and separate display code.
+- [x] Supports the six approved status literals.
+- [x] Keeps bed mutations disabled until the backend lifecycle API is ready.
 
 ## 18. Related Repositories
 - Central Contracts: [`oujai-docs`](https://github.com/oujai/oujai-docs)
